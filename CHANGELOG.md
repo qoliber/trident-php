@@ -19,6 +19,14 @@ lists them in order.
 - Fix: native DNS validation shares finite request/connect deadlines, with the
   remaining cURL budgets debited after resolution. Preserve native A/NSS/AAAA
   lookup, all-address metadata refusal and checked-address pinning.
+- Fix: a DNS lookup killed at its deadline is reaped before the call returns,
+  even on a loaded host. The resolver waited for the killed lookup process
+  only until the deadline: at most 45 ms after SIGKILL, and about 15 ms for a
+  200 ms deadline. A host too loaded to retire the process in that time left
+  it as a zombie of the calling PHP worker. A killed lookup now gets at least
+  250 ms to exit, even past the deadline. If it has still not exited, the call
+  fails as before, with `Native DNS worker could not be retired within the
+  request deadline`.
 - Deployment: bounded hostname requests require a matching trusted PHP CLI,
   enabled process functions and qualified nonblocking pipes. Missing capability
   fails explicitly; no unbounded fallback is used. Numeric hosts, explicit zero

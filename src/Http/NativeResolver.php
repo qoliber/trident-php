@@ -15,6 +15,18 @@ final class NativeResolver
 {
     private const MAX_OUTPUT = 8192;
 
+    /**
+     * Seconds a killed worker is given to exit, even past the deadline.
+     *
+     * The deadline reserves part of itself for retiring a stuck worker (10%, at
+     * most 50 ms). SIGKILL cannot be caught or ignored, so the worker's exit is
+     * certain, but a loaded host, or a container at its CPU quota, can take
+     * longer than that reserve to run it. Waiting for it reaps the worker here
+     * instead of leaving a zombie process in a long-lived PHP worker. Past this
+     * grace the failure is explicit.
+     */
+    public const KILL_RETIREMENT_GRACE = 0.25;
+
     /** The existing resolver semantics, also retained for explicit unlimited work. @return list<string> */
     public static function lookup(string $host): array
     {
@@ -182,23 +194,10 @@ final class NativeResolver
             $status ??= proc_get_status($process);
             if ($status['running']) {
                 @proc_terminate($process, 15);
-                $termDeadline = min($deadline, self::now() + 0.005);
-                do {
-                    $status = proc_get_status($process);
-                    if (!$status['running']) {
-                        break;
-                    }
-                    usleep(500);
-                } while (self::now() < $termDeadline);
+                $status = self::awaitExit($process, min($deadline, self::now() + 0.005));
                 if ($status['running']) {
                     @proc_terminate($process, 9);
-                    do {
-                        $status = proc_get_status($process);
-                        if (!$status['running']) {
-                            break;
-                        }
-                        usleep(500);
-                    } while (self::now() < $deadline);
+                    $status = self::awaitExit($process, max($deadline, self::now() + self::KILL_RETIREMENT_GRACE));
                 }
             }
             if ($status['running']) {
@@ -207,6 +206,24 @@ final class NativeResolver
                 throw new NativeResolutionException('Native DNS worker could not be retired within the request deadline');
             }
             proc_close($process);
+        }
+    }
+
+    /**
+     * Poll the worker until it has exited or $until has passed. The status
+     * returned is read after the last wait, never before it.
+     *
+     * @param resource $process
+     * @return array<string, mixed>
+     */
+    private static function awaitExit($process, float $until): array
+    {
+        while (true) {
+            $status = proc_get_status($process);
+            if (!$status['running'] || self::now() >= $until) {
+                return $status;
+            }
+            usleep(500);
         }
     }
 

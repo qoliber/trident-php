@@ -118,6 +118,15 @@ echo json_encode($result, JSON_THROW_ON_ERROR), "\\n";
         return $output;
     }
 
+    /**
+     * The latest a resolve() given $budget seconds may end: its deadline, the
+     * grace a worker killed before it has to exit, and 100 ms for a busy host.
+     */
+    private static function latestEnd(float $budget): float
+    {
+        return $budget + NativeResolver::KILL_RETIREMENT_GRACE + 0.1;
+    }
+
     private function lookup(string $statement): string
     {
         return 'file_put_contents(__DIR__."/pids",getmypid()."\\n",FILE_APPEND);' .
@@ -143,8 +152,12 @@ try {$r->resolve("private-dns-control.test",$start+0.2);} catch(NativeResolution
 $result["seconds"]=hrtime(true)/1e9-$start;
 $result["second"]=$r->resolve("private-dns-control.test",hrtime(true)/1e9+1);',
             $this->lookup('if(!is_file(__DIR__."/first")){file_put_contents(__DIR__."/first","1");usleep(2000000);}return ["127.0.0.1"];'));
-        self::assertStringContainsString('deadline', $out['result']['first']);
-        self::assertLessThan(0.3, $out['result']['seconds']);
+        self::assertSame(
+            'Native DNS deadline exhausted',
+            $out['result']['first'],
+            'The hung worker was retired, so the deadline error stands'
+        );
+        self::assertLessThan(self::latestEnd(0.2), $out['result']['seconds']);
         self::assertSame(['127.0.0.1'], $out['result']['second']);
         self::assertCount(2, $out['worker_pids']);
         self::assertStringNotContainsString('private-dns-control.test', $out['argv'], 'Hostname belongs on bounded stdin, not process argv');
@@ -156,19 +169,57 @@ $result["second"]=$r->resolve("private-dns-control.test",hrtime(true)/1e9+1);',
         // retirement remain real, without requiring the optional pcntl module.
         $out = $this->control('$start=hrtime(true)/1e9;try{(new NativeResolver())->resolve("control.test",$start+0.2);}catch(NativeResolutionException $e){$result=["error"=>$e->getMessage(),"seconds"=>hrtime(true)/1e9-$start];}',
             $this->lookup('usleep(2000000);return [];'), '', ['withhold_term' => true, 'record_termination' => true]);
-        self::assertStringContainsString('deadline', $out['result']['error']);
-        self::assertLessThan(0.3, $out['result']['seconds']);
+        self::assertSame(
+            'Native DNS deadline exhausted',
+            $out['result']['error'],
+            'The killed worker was retired, so the deadline error stands'
+        );
+        self::assertLessThan(self::latestEnd(0.2), $out['result']['seconds']);
         self::assertCount(1, $out['worker_pids']);
         self::assertSame([15, 9], $out['termination_signals'], 'An ineffective TERM control must escalate to actual native SIGKILL');
     }
 
+    public function testKilledLookupSlowToExitIsReapedPastTheDeadline(): void
+    {
+        // A loaded host, or a container at its CPU quota, can take longer than
+        // the deadline's reserve to retire a SIGKILLed worker. Model the kernel
+        // reporting the exit 60 ms after the kill, which is past the deadline:
+        // the resolver must wait for it, reap it and keep the deadline error,
+        // not leave it behind as a zombie (CI, 30 Nov 2026).
+        $body = '$start=hrtime(true)/1e9;'
+            . 'try{(new NativeResolver())->resolve("control.test",$start+0.2);}'
+            . 'catch(NativeResolutionException $e){'
+            . '$result=["error"=>$e->getMessage(),"seconds"=>hrtime(true)/1e9-$start];}';
+        $slowExit = 'function proc_get_status($process):array{'
+            . 'static $killed=null;$status=\\proc_get_status($process);'
+            . 'if($killed===null&&is_file(__DIR__."/signals")'
+            . '&&in_array("9",file(__DIR__."/signals",FILE_IGNORE_NEW_LINES),true)){$killed=hrtime(true)/1e9;}'
+            . 'if($killed!==null&&hrtime(true)/1e9-$killed<0.06){$status["running"]=true;}'
+            . 'return $status;}';
+        $settings = ['withhold_term' => true, 'record_termination' => true, 'prefix' => $slowExit];
+        $out = $this->control($body, $this->lookup('usleep(2000000);return [];'), '', $settings);
+        self::assertSame(
+            'Native DNS deadline exhausted',
+            $out['result']['error'],
+            'A worker that exits within the grace is retired, not reported as stuck'
+        );
+        self::assertGreaterThan(0.2, $out['result']['seconds'], 'The killed worker is waited for past the deadline');
+        self::assertLessThan(self::latestEnd(0.2), $out['result']['seconds']);
+        self::assertCount(1, $out['worker_pids']);
+        self::assertSame([15, 9], $out['termination_signals']);
+    }
+
     public function testCallerCancellationPreservesExceptionAndRetiresLookup(): void
     {
+        // The worker creates its pids file before it writes its pid. Cancel
+        // only once the pid is in it: a cancellation in between left the file
+        // empty, so no worker was seen (1 run in 25 under a CPU quota).
         $out = $this->control('(new NativeResolver())->resolve("control.test",hrtime(true)/1e9+3);',
             $this->lookup('usleep(4000000);return [];'), '', [
                 'record_termination' => true,
                 'prefix' => 'function stream_select(?array &$read,?array &$write,?array &$except,?int $seconds,?int $microseconds=null):int|false {' .
-                    'if(is_file(__DIR__."/pids")){throw new \\LogicException("caller-cancelled");}' .
+                    'if(str_ends_with((string)@file_get_contents(__DIR__."/pids"),"\\n")){' .
+                    'throw new \\LogicException("caller-cancelled");}' .
                     'return \\stream_select($read,$write,$except,$seconds,$microseconds);}',
             ]);
         self::assertSame('LogicException', $out['result']['class']);

@@ -563,6 +563,15 @@ both finite cURL budgets; exhaustion fails before the HTTP handler runs. All
 returned addresses are still checked, and the selected allowed address remains
 pinned. No API token, URL or request body is sent to the resolver process.
 
+A lookup still running when its deadline is up is stopped, with SIGTERM and
+then SIGKILL, and reaped before the call returns. Part of the deadline is
+reserved for this. A loaded host, or a container at its CPU quota, can be
+slower than that reserve to retire a killed lookup, so a killed lookup gets at
+least 250 ms to exit, even past the deadline. A long-lived PHP worker then does
+not collect zombie processes. If the process has still not exited, the call
+fails with `Native DNS worker could not be retired within the request
+deadline`.
+
 This path requires PHP 8.1 or later, qualified nonblocking process pipes, and
 these enabled functions: `proc_open`, `proc_get_status`, `proc_terminate`,
 `proc_close`, `stream_select`, `stream_set_blocking`, `gethostbynamel` and
