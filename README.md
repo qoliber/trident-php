@@ -315,12 +315,10 @@ every class that implements it. Type against `TridentClient` to use them.
 Launch start keeps the submitted owned URLs and an explicit `auto_complete:
 false` through the admin service, manager and HTTP request. The shared admin
 service rejects invalid or missing owned URLs before engine transport. The
-current integrations require
-`~1.8.2`, which excludes older SDKs that discard those options and excludes
-another Trident minor line. Version 1.8.2 is the next package patch candidate;
-this source tree and its local `1.8.99` development aliases do not publish it.
-The corrected SDK must be published before these integration requirements can
-be resolved from the public registry.
+current integrations require `~1.9.0`, the library line released with Trident
+1.9. That excludes older SDKs that discard those options, and another Trident
+minor line. In development the integrations resolve this source tree through
+local `1.9.99` path-repository aliases, which are never published.
 
 ## 1.8.1 — which Trident this is for
 
