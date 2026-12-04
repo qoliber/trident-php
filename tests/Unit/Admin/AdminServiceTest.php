@@ -14,6 +14,7 @@ use Qoliber\Trident\Admin\AdminService;
 use Qoliber\Trident\Admin\EntityInvalidator;
 use Qoliber\Trident\Admin\PurgeOutbox;
 use Qoliber\Trident\Admin\ShopAdapter;
+use Qoliber\Trident\Compatibility;
 use Qoliber\Trident\Delivery\DrainReport;
 use Qoliber\Trident\Delivery\Instance;
 use Qoliber\Trident\Http\NetworkGuard;
@@ -86,19 +87,22 @@ final class AdminServiceTest extends TestCase
      */
     public function testTheDashboardWarnsWhenTheEngineIsOnAnotherReleaseLine(): void
     {
-        $this->engineVersion = '1.9.0';
+        // The next release line after the library's own (lockstep versioning).
+        [$major, $minor] = explode('.', Compatibility::TRIDENT);
+        $next = $major . '.' . ((int) $minor + 1) . '.0';
+        $this->engineVersion = $next;
         $page = json_encode($this->service()->screen('dashboard', []), JSON_UNESCAPED_UNICODE);
         self::assertIsString($page);
-        self::assertStringContainsString('Trident 1.9.0 is connected', $page);
+        self::assertStringContainsString('Trident ' . $next . ' is connected', $page);
         self::assertStringContainsString('Upgrade this integration', $page);
     }
 
     public function testTheDashboardSaysOkOnTheSameReleaseLine(): void
     {
-        $this->engineVersion = '1.8.3';
+        $this->engineVersion = Compatibility::TRIDENT . '.3';
         $page = json_encode($this->service()->screen('dashboard', []), JSON_UNESCAPED_UNICODE);
         self::assertIsString($page);
-        self::assertStringContainsString('OK — built for Trident 1.8.x', $page);
+        self::assertStringContainsString('OK — built for Trident ' . Compatibility::TRIDENT . '.x', $page);
         self::assertStringNotContainsString('is connected, but', $page);
     }
 

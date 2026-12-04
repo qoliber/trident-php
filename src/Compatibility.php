@@ -16,7 +16,7 @@ namespace Qoliber\Trident;
  * — is made for.
  *
  * Trident packages are versioned in LOCKSTEP with the engine: a package's
- * MAJOR.MINOR is the engine's (library 1.8.x works with Trident 1.8), and only
+ * MAJOR.MINOR is the engine's (library 1.9.x works with Trident 1.9), and only
  * the PATCH number moves on its own. Each engine minor release bumps
  * {@see self::TRIDENT}; a test in this repository fails when it lags behind the
  * engine, so the two cannot drift apart unnoticed.
@@ -24,7 +24,7 @@ namespace Qoliber\Trident;
 final class Compatibility
 {
     /** Trident MAJOR.MINOR this library targets. */
-    public const TRIDENT = '1.8';
+    public const TRIDENT = '1.9';
 
     /**
      * A warning for an admin screen when the connected engine is on another

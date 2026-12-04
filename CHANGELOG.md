@@ -3,6 +3,13 @@
 The per-version notes live in README.md (one section per release); this file
 lists them in order.
 
+## 1.9.0 — unreleased
+- `Compatibility::TRIDENT` is `'1.9'`: this library targets Trident 1.9, in
+  lockstep with the engine's minor release. Connected to a 1.8 engine, the
+  shared dashboard's compatibility row says to upgrade Trident. The
+  integrations still require the `~1.8.2` SDK until this library is published
+  as 1.9.0; their floors move to `~1.9.0` with that publication.
+
 ## 1.8.2 — unreleased
 - **Behaviour change:** `CacheControlMiddleware` answers a request that carries
   a `Cookie` or `Authorization` header with `private`, unless the handler
