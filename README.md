@@ -310,7 +310,26 @@ every class that implements it. Type against `TridentClient` to use them.
 | a purge with every engine option | `TridentClient::purge(PurgeRequest …)` |
 | an endpoint the client has no method for yet | `Admin\Api::call()` — the one request path the client itself uses |
 
-## 1.8.2 (unreleased) — Launch request correctness
+## 1.9.0 — a credentialed request is private unless the handler says otherwise
+
+**Behaviour change.** `CacheControlMiddleware` answers a request that carries a
+`Cookie` or `Authorization` header with `private`, unless its handler calls
+`CacheControlMiddleware::setPublic()`. `setTtl()` alone does not make such a
+response public. Before, every response without its own `Cache-Control` went
+out `public, max-age=3600`, whoever asked, so a page rendered for a signed-in
+visitor could be stored and shown to others. Call `setPublic()` only for a
+response that is the same for every visitor.
+
+`disableCache()`, `setTtl()` and `setPrivate()` now take effect when a handler
+calls them: they used to return a new request the middleware never saw. If your
+handlers call them, check that the pages they mark are the ones you mean. A
+DNS lookup killed at its deadline is reaped before the call returns, even on a
+loaded host, instead of being left as a zombie of the PHP worker.
+
+`Compatibility::TRIDENT` is `'1.9'`, and the integrations released with Trident
+1.9 require `~1.9.0`.
+
+## 1.8.2 — Launch request correctness
 
 Launch start keeps the submitted owned URLs and an explicit `auto_complete:
 false` through the admin service, manager and HTTP request. The shared admin
@@ -343,7 +362,7 @@ URLs; the host allowlist; purge mode, tag prefix, debug headers) and
 PrestaShop module. A blank tag is now ignored instead of becoming the bare
 prefix. Integrations using them require `^1.8`.
 
-## 1.7.0 (unreleased) — the security pieces every platform needs
+## 1.7.0 — the security pieces every platform needs
 
 Moved out of the Shopware plugin, so the Sylius bundle (and every later
 platform) uses one implementation instead of a copy:

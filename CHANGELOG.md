@@ -15,8 +15,6 @@ lists them in order.
   lockstep with the engine's minor release. Connected to a 1.8 engine, the
   shared dashboard's compatibility row says to upgrade Trident. The
   integrations released with it require `~1.9.0`.
-
-## 1.8.2 — unreleased
 - **Behaviour change:** `CacheControlMiddleware` answers a request that carries
   a `Cookie` or `Authorization` header with `private`, unless the handler
   calls the new `setPublic()`. `setTtl()` alone does not make such a response
@@ -29,9 +27,6 @@ lists them in order.
 - New: `CacheControlMiddleware::setPublic()` marks a response as shareable
   although the request carried credentials. Use it only for a response that is
   the same for every visitor.
-- Fix: native DNS validation shares finite request/connect deadlines, with the
-  remaining cURL budgets debited after resolution. Preserve native A/NSS/AAAA
-  lookup, all-address metadata refusal and checked-address pinning.
 - Fix: a DNS lookup killed at its deadline is reaped before the call returns,
   even on a loaded host. The resolver waited for the killed lookup process
   only until the deadline: at most 45 ms after SIGKILL, and about 15 ms for a
@@ -40,6 +35,13 @@ lists them in order.
   250 ms to exit, even past the deadline. If it has still not exited, the call
   fails as before, with `Native DNS worker could not be retired within the
   request deadline`.
+- (The four entries above were filed under "1.8.2 — unreleased" until 1.9.1;
+  they came after the v1.8.2 tag and shipped in 1.9.0.)
+
+## 1.8.2 — 2026-11-08
+- Fix: native DNS validation shares finite request/connect deadlines, with the
+  remaining cURL budgets debited after resolution. Preserve native A/NSS/AAAA
+  lookup, all-address metadata refusal and checked-address pinning.
 - Deployment: bounded hostname requests require a matching trusted PHP CLI,
   enabled process functions and qualified nonblocking pipes. Missing capability
   fails explicitly; no unbounded fallback is used. Numeric hosts, explicit zero
@@ -48,10 +50,7 @@ lists them in order.
 - Fix: Launch start preserves explicit owned URLs and `auto_complete: false`
   through the shared admin service, manager and HTTP client. The shared admin
   service refuses missing, malformed and foreign URLs before engine transport.
-- Current integrations require the corrected `~1.8.2` SDK boundary. This is an
-  unreleased package candidate, not an existing public tag; local `1.8.99` path
-  aliases are development fixtures. Publish the corrected package before
-  distributing integrations that require it.
+- The integrations of Trident 1.8.2 require `~1.8.2`.
 
 ## 1.8.1
 - New: `Compatibility` — the Trident release line this library targets
