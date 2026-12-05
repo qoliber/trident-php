@@ -370,16 +370,28 @@ class TridentClientTest extends TestCase
         $this->assertTrue($response->isSuccess());
     }
 
+    /**
+     * The legacy ban is a URL pattern purge. It used to post `{"pattern"}`
+     * to /admin/purge/url, which takes a `url`, so the engine answered 400
+     * every time (1.9.1).
+     */
     public function testBan(): void
     {
-        $this->setupPostRequest('http://localhost:9100/admin/purge/url', [
-            'success' => true,
+        $this->setupPostRequest('http://localhost:9100/admin/purge/pattern', [
             'purged' => 100,
+            'mode' => 'soft',
         ]);
+        $this->streamFactory->expects($this->once())
+            ->method('createStream')
+            ->with($this->callback(
+                static fn (string $json): bool => json_decode($json, true) === ['pattern' => '^/admin/.*']
+            ))
+            ->willReturn($this->stream);
 
         $response = $this->client->ban('^/admin/.*');
 
         $this->assertTrue($response->isSuccess());
+        $this->assertSame(100, $response->getPurgedCount());
     }
 
     public function testHttpErrorThrowsException(): void

@@ -534,13 +534,20 @@ class TridentClient implements TridentClientInterface
         return PurgeResponse::fromArray($response, $this->lastStatusCode);
     }
 
+    /**
+     * A purge of every URL the regular expression matches (the engine's
+     * `/admin/purge/pattern`, under its default purge mode). It posted
+     * `{"pattern"}` to /admin/purge/url, which takes a `url`, so the engine
+     * answered 400 every time (1.9.1). Prefer createBan(), which records
+     * the ban in the engine's ban list.
+     */
     public function ban(string $pattern): PurgeResponse
     {
         $body = [
             'pattern' => $pattern,
         ];
 
-        $response = $this->request('POST', '/admin/purge/url', $body);
+        $response = $this->request('POST', '/admin/purge/pattern', $body);
 
         return PurgeResponse::fromArray($response, $this->lastStatusCode);
     }

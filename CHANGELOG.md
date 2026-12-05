@@ -3,6 +3,13 @@
 The per-version notes live in README.md (one section per release); this file
 lists them in order.
 
+## 1.9.1 — unreleased
+- Fix: `TridentClient::ban()` (and `TridentManager::ban()`) purges the URLs
+  its regular expression matches, through the engine's `/admin/purge/pattern`.
+  It posted `{"pattern"}` to `/admin/purge/url`, which takes a `url`, so the
+  engine answered 400 every time. `createBan()` is unchanged and remains the
+  call that also records the ban in the engine's ban list.
+
 ## 1.9.0 — 2026-12-04
 - `Compatibility::TRIDENT` is `'1.9'`: this library targets Trident 1.9, in
   lockstep with the engine's minor release. Connected to a 1.8 engine, the

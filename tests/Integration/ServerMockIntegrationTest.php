@@ -566,8 +566,8 @@ class ServerMockIntegrationTest extends TestCase
     #[Group('servermock')]
     public function testBan(): void
     {
-        Mock::post('/admin/purge/url')
-            ->respondJson(['success' => true, 'purged' => 5])
+        Mock::post('/admin/purge/pattern')
+            ->respondJson(['purged' => 5, 'mode' => 'soft'])
             ->mount($this->server);
 
         $response = $this->trident->ban('^/admin/.*');
