@@ -3,7 +3,7 @@
 The per-version notes live in README.md (one section per release); this file
 lists them in order.
 
-## 1.9.1 — unreleased
+## 1.9.1 — 2026-12-09
 - Fix: `TridentClient::ban()` (and `TridentManager::ban()`) purges the URLs
   its regular expression matches, through the engine's `/admin/purge/pattern`.
   It posted `{"pattern"}` to `/admin/purge/url`, which takes a `url`, so the
