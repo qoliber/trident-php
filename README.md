@@ -376,7 +376,9 @@ platform) uses one implementation instead of a copy:
   stay allowed: Trident normally is internal.
 - **`Http\TransportFactory`** — the PSR-18 client for Trident's admin API:
   libcurl, no redirects (the token must not follow one), and **no proxy**:
-  `CURLOPT_NOPROXY=*`, so neither Guzzle nor libcurl uses an environment proxy
+  Guzzle's `proxy` option is the empty string, which reaches libcurl as
+  `CURLOPT_PROXY ""` (1.9.2; before, `CURLOPT_NOPROXY=*`, which Guzzle 7.11+
+  reports as deprecated), so neither Guzzle nor libcurl uses an environment proxy
   (`http_proxy`, `HTTPS_PROXY`, `ALL_PROXY`) for admin traffic — a proxy would
   resolve the target itself (defeating the pin and the guard) and, on
   `http://`, see the bearer token. The `NetworkGuard`'s checked address is
@@ -384,7 +386,7 @@ platform) uses one implementation instead of a copy:
   it. A deployment that must use a proxy passes it explicitly (`$proxy`,
   `http(s)://host[:port]`); pinning is then off (the guard still checks the
   name). A custom Guzzle handler is refused unless it declares that it honours
-  the curl options. Needs `guzzlehttp/guzzle` ^7.5 (suggested).
+  the `curl` and `proxy` options. Needs `guzzlehttp/guzzle` ^7.5 (suggested).
   `TridentFactory::create()`, `createFromEnv()` and `createClient()` use this
   guarded transport with the existing 10-second request and 5-second connect
   timeouts. Finite native DNS resolution now shares the request/connect budget;

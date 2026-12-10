@@ -26,7 +26,9 @@ use Qoliber\Trident\Delivery\Transport;
  * - libcurl; the target is checked by {@see NetworkGuard} and the checked
  *   address is pinned for the connection (`CURLOPT_RESOLVE`), so DNS rebinding
  *   cannot swap it;
- * - **no proxy**: `CURLOPT_NOPROXY=*` — neither Guzzle nor libcurl uses an
+ * - **no proxy**: Guzzle's `proxy` option is the empty string, which Guzzle
+ *   passes to libcurl as `CURLOPT_PROXY ""`: libcurl's "no proxy, not even
+ *   one from the environment". So neither Guzzle nor libcurl uses an
  *   environment proxy (`http_proxy`, `HTTPS_PROXY`, …) for admin traffic. A
  *   proxy would resolve the target itself (defeating the pin and the guard)
  *   and, on `http://`, receive the bearer token in clear. A deployment that
@@ -41,8 +43,8 @@ class TransportFactory
 
     /**
      * @param \Closure|null $handler                  A Guzzle handler instead of libcurl — only one
-     *                                                that honours the `curl` options (CURLOPT_RESOLVE,
-     *                                                CURLOPT_NOPROXY), declared with $handlerHonoursCurlOptions;
+     *                                                that honours the `curl` option CURLOPT_RESOLVE and the
+     *                                                `proxy` option, declared with $handlerHonoursCurlOptions;
      *                                                any other would silently drop the pinning.
      * @param string|null   $proxy                    Explicit proxy URL (opt-in; disables pinning).
      */
@@ -83,7 +85,7 @@ class TransportFactory
             'connect_timeout' => $this->connectTimeout,
             'allow_redirects' => false,
             'http_errors' => false,
-            'proxy' => $this->proxy ?? [],
+            'proxy' => $this->proxy ?? '',
         ]);
     }
 
@@ -127,7 +129,11 @@ class TransportFactory
                 return Create::rejectionFor(new ConnectException($e->getMessage(), $request));
             }
             if (!$proxied) {
-                $options['curl'][\CURLOPT_NOPROXY] = '*';
+                // Per request too, whatever options a caller passed. Not
+                // CURLOPT_NOPROXY: Guzzle 7.11 deprecates raw proxy options in
+                // `curl` and Guzzle 8 rejects them; `proxy` => '' reaches
+                // libcurl as CURLOPT_PROXY "" on every Guzzle 7 release.
+                $options['proxy'] = '';
                 if (@inet_pton(trim($host, '[]')) === false) {
                     $options['curl'][\CURLOPT_RESOLVE] = [sprintf('%s:%d:%s', $host, $port, str_contains($address, ':') ? '[' . $address . ']' : $address)];
                 }

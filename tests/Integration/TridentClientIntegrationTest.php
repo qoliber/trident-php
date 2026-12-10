@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Qoliber\Trident\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Qoliber\Trident\TridentFactory;
 use Qoliber\Trident\TridentManager;
@@ -20,9 +21,8 @@ use Qoliber\Trident\TridentManager;
  *
  * These tests require a running Trident instance.
  * Run with: docker-compose up -d && composer test
- *
- * @group integration
  */
+#[Group('integration')]
 class TridentClientIntegrationTest extends TestCase
 {
     private TridentManager $trident;
@@ -289,9 +289,7 @@ class TridentClientIntegrationTest extends TestCase
     // Launch Mode Tests (Enterprise Feature)
     // ========================================
 
-    /**
-     * @group enterprise
-     */
+    #[Group('enterprise')]
     public function testLaunchModeWorkflow(): void
     {
         try {

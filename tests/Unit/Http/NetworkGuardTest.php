@@ -162,8 +162,8 @@ final class NetworkGuardTest extends TestCase
         };
         $client = (new TransportFactory(5.0, 2.0, new NetworkGuard(static fn (): array => ['10.0.0.5']), \Closure::fromCallable($handler), true))->client();
         $response = $client->sendRequest(new Request('GET', 'http://trident:9301/admin/status'));
-        self::assertSame('*', $seen['curl'][\CURLOPT_NOPROXY] ?? null, 'no environment proxy for admin traffic');
-        self::assertSame([], $seen['proxy'] ?? null);
+        self::assertSame('', $seen['proxy'] ?? null, 'no environment proxy for admin traffic');
+        self::assertArrayNotHasKey(\CURLOPT_NOPROXY, $seen['curl'] ?? [], 'Guzzle 8 rejects raw proxy options');
         self::assertFalse($seen['allow_redirects']);
         self::assertSame(302, $response->getStatusCode(), 'the redirect is returned, not followed');
     }

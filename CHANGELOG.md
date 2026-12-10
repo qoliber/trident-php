@@ -3,6 +3,19 @@
 The per-version notes live in README.md (one section per release); this file
 lists them in order.
 
+## 1.9.2 — unreleased
+- Fix: the admin transport no longer passes `CURLOPT_NOPROXY` in Guzzle's
+  `curl` request option. Guzzle 7.11 and later report that as deprecated on
+  every admin request (frameworks log the notice), and Guzzle 8 rejects it.
+  Environment proxies stay off for admin traffic, now through Guzzle's
+  `proxy` option set to the empty string, which reaches libcurl as
+  `CURLOPT_PROXY ""`: no proxy, not even one from the environment. A test
+  runs the real Guzzle and libcurl stack with every proxy variable pointing
+  at a listener, and checks that nothing reaches it and no deprecation is
+  raised (Guzzle 7.5.0 and 7.15.5).
+- `TridentFactory`'s default client no longer requires libcurl's
+  `CURLOPT_NOPROXY` constant.
+
 ## 1.9.1 — 2026-12-09
 - Fix: `TridentClient::ban()` (and `TridentManager::ban()`) purges the URLs
   its regular expression matches, through the engine's `/admin/purge/pattern`.

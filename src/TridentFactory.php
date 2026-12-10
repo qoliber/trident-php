@@ -107,8 +107,7 @@ class TridentFactory
     private static function defaultHttpClient(): ClientInterface
     {
         if (!\extension_loaded('curl') || !\function_exists('curl_init')
-            || !\function_exists('curl_exec') || !\defined('CURLOPT_RESOLVE')
-            || !\defined('CURLOPT_NOPROXY')) {
+            || !\function_exists('curl_exec') || !\defined('CURLOPT_RESOLVE')) {
             throw new \LogicException('The default TridentFactory client requires ext-curl for guarded connections; use createWithClient() for an explicitly configured PSR-18 client');
         }
 

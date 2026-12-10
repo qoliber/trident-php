@@ -178,9 +178,9 @@ class TridentFactoryTest extends TestCase
                     'Both effective budgets must debit the same elapsed guard time');
                 $this->assertFalse($options['http_errors']);
                 $this->assertFalse($options['allow_redirects']);
-                $this->assertSame([], $options['proxy'], 'Environment proxies must not receive admin requests');
-                $this->assertSame('*', $options['curl'][CURLOPT_NOPROXY]);
-                $this->assertArrayNotHasKey(CURLOPT_RESOLVE, $options['curl'], 'Numeric hosts need no DNS lookup');
+                $this->assertSame('', $options['proxy'], 'Environment proxies must not receive admin requests');
+                $this->assertArrayNotHasKey(CURLOPT_NOPROXY, $options['curl'] ?? [], 'Guzzle 8 rejects raw proxy options');
+                $this->assertArrayNotHasKey(CURLOPT_RESOLVE, $options['curl'] ?? [], 'Numeric hosts need no DNS lookup');
                 $this->assertEquals(10, $http->getConfig('timeout'));
                 $this->assertEquals(5, $http->getConfig('connect_timeout'));
             }
