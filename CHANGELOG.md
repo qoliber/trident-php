@@ -3,7 +3,7 @@
 The per-version notes live in README.md (one section per release); this file
 lists them in order.
 
-## 1.9.2 — unreleased
+## 1.9.2 — 2026-12-17
 - Fix: the admin transport no longer passes `CURLOPT_NOPROXY` in Guzzle's
   `curl` request option. Guzzle 7.11 and later report that as deprecated on
   every admin request (frameworks log the notice), and Guzzle 8 rejects it.
